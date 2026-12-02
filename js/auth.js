@@ -28,10 +28,9 @@ document.getElementById('register-form')?.addEventListener('submit', async (e) =
       
     if (dbError) {
       console.error("Database error:", dbError.message);
-      alert("Account created, but profile setup failed. Please contact support.");
-      return;
+      // لا توقف العملية هنا، فقط سجل الخطأ
     }
-  }
+}
   
   alert('Registration successful! Please login.');
   window.location.href = 'login.html';
