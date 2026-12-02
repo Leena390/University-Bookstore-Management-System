@@ -1,6 +1,6 @@
-// REPLACE WITH YOUR SUPABASE CREDENTIALS
+
 const SUPABASE_URL = "https://cusyebqmjjunherjdsvt.supabase.co";
-const SUPABASE_KEY = "sb_publishable_OV1zcx8UA-aoz0gFZIDwRQ_o9OuUsJ6";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1c3llYnFtamp1bmhlcmpkc3Z0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTU5NzAsImV4cCI6MjExMTc5MTk3MH0.TaJScDRy56kOO2vjFwbTwryfefP1Zro0aK1PwxHafCI";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let cart = JSON.parse(localStorage.getItem('cart')) || [];

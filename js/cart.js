@@ -1,8 +1,6 @@
 // ==========================================
 // js/cart.js - Cart Functions (Backup)
 // ==========================================
-// ملاحظة: الدوال الأساسية موجودة في app.js، 
-// هذا الملف موجود فقط لاستيفاء هيكل المشروع.
 
 function updateCartUI() {
   const cart = JSON.parse(localStorage.getItem('cart')) || [];
