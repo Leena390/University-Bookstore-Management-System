@@ -1,0 +1,114 @@
+// REPLACE WITH YOUR SUPABASE CREDENTIALS
+const SUPABASE_URL = "https://cusyebqmjjunherjdsvt.supabase.co";
+const SUPABASE_KEY = "sb_publishable_OV1zcx8UA-aoz0gFZIDwRQ_o9OuUsJ6";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+// ==========================================
+// 2. دالة عرض المنتجات المميزة (الصفحة الرئيسية)
+// ==========================================
+async function loadFeaturedProducts() {
+  const container = document.getElementById('featured-products');
+  if (!container) return;
+
+  const { data, error } = await supabaseClient.from('product').select('*').limit(4);
+  if (error) return console.error(error);
+
+  container.innerHTML = data.map(p => `
+    <div class="product-card">
+      <img src="${p.image_url || 'https://placehold.co/300x200'}" alt="${p.name}">
+      <div class="product-info">
+        <!-- هنا التعديل: تحويل العنوان إلى رابط -->
+        <h3><a href="product-detail.html?id=${p.id}" style="color:inherit;text-decoration:none;">${p.name}</a></h3>
+        <p class="price">AED ${p.price}</p>
+        <button class="btn" onclick="addToCart(${p.id}, '${p.name}', ${p.price})">Add to Cart</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// 3. دوال صفحة المنتجات (البحث، الفلترة، الترتيب)
+// ==========================================
+let allProducts = [];
+
+async function loadAllProducts() {
+  const container = document.getElementById('product-list');
+  if (!container) return;
+
+  const { data, error } = await supabaseClient.from('product').select('*, category(name)');
+  if (error) return console.error(error);
+  
+  allProducts = data;
+  renderProducts(allProducts);
+}
+
+function renderProducts(products) {
+  const container = document.getElementById('product-list');
+  if (!container) return;
+  
+  container.innerHTML = products.map(p => `
+    <div class="product-card">
+      <img src="${p.image_url || 'https://placehold.co/300x200'}" alt="${p.name}">
+      <div class="product-info">
+        <small style="color:#64748b">${p.category?.name || 'Uncategorized'}</small>
+        <!-- هنا التعديل: تحويل العنوان إلى رابط -->
+        <h3><a href="product-detail.html?id=${p.id}" style="color:inherit;text-decoration:none;">${p.name}</a></h3>
+        <p class="price">AED ${p.price}</p>
+        <button class="btn" onclick="addToCart(${p.id}, '${p.name}', ${p.price})">Add to Cart</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// أحداث البحث والفلترة
+document.getElementById('search-box')?.addEventListener('input', (e) => {
+  const term = e.target.value.toLowerCase();
+  const filtered = allProducts.filter(p => p.name.toLowerCase().includes(term));
+  renderProducts(filtered);
+});
+
+document.getElementById('sort-select')?.addEventListener('change', (e) => {
+  const val = e.target.value;
+  let sorted = [...allProducts];
+  if (val === 'low-high') sorted.sort((a, b) => a.price - b.price);
+  if (val === 'high-low') sorted.sort((a, b) => b.price - a.price);
+  renderProducts(sorted);
+});
+
+document.querySelectorAll('.category-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const cat = btn.dataset.category;
+    if (cat === 'All') renderProducts(allProducts);
+    else renderProducts(allProducts.filter(p => p.category?.name === cat));
+  });
+});
+
+// ==========================================
+// 4. دوال سلة المشتريات
+// ==========================================
+function addToCart(id, name, price) {
+  const existing = cart.find(item => item.id === id);
+  if (existing) existing.qty += 1;
+  else cart.push({ id, name, price, qty: 1 });
+  
+  localStorage.setItem('cart', JSON.stringify(cart));
+  alert(`${name} added to cart!`);
+  updateCartCount();
+}
+
+function updateCartCount() {
+  const count = cart.reduce((sum, item) => sum + item.qty, 0);
+  const el = document.getElementById('cart-count');
+  if (el) el.textContent = count;
+}
+
+// ==========================================
+// 5. التشغيل عند فتح الصفحة
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+  loadFeaturedProducts();
+  loadAllProducts();
+  updateCartCount();
+});

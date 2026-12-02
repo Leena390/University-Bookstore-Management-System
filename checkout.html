@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Checkout - ShopNow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ShopNow</a>
+    <nav class="main-nav">
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+    </nav>
+  </header>
+
+  <main class="container" style="padding:2rem 0;">
+    <h2>Checkout</h2>
+    <div id="checkout-summary" style="margin:2rem 0;"></div>
+    <button class="btn" onclick="processCheckout()">Place Order</button>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/app.js"></script>
+  <script src="js/checkout.js"></script>
+  <script>
+    const cart = JSON.parse(localStorage.getItem('cart')) || [];
+    const total = cart.reduce((s,i)=>s+i.price*i.qty,0);
+    document.getElementById('checkout-summary').innerHTML =
+      cart.map(i=>`<p>${i.name} × ${i.qty} — AED ${i.price*i.qty}</p>`).join('') +
+      `<h3>Total: AED ${total}</h3>`;
+  </script>
+</body>
+</html>

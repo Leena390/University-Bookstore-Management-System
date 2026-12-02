@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Product Details - ShopNow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="logo">ShopNow</a>
+    <nav class="main-nav">
+      <a href="index.html">Home</a>
+      <a href="products.html">Products</a>
+      <a href="dashboard.html">Dashboard</a>
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+    </nav>
+  </header>
+
+  <main class="container" style="padding: 3rem 0;">
+    <div id="product-detail"></div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+      const id = new URLSearchParams(location.search).get('id');
+      if (!id) { document.getElementById('product-detail').innerHTML = '<p>Product not found.</p>'; return; }
+      const { data, error } = await supabaseClient.from('product').select('*, category(name)').eq('id', id).single();
+      if (error) { document.getElementById('product-detail').innerHTML = '<p>Error loading product.</p>'; return; }
+      document.getElementById('product-detail').innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;align-items:center;">
+          <img src="${data.image_url}" style="width:100%;border-radius:12px;">
+          <div>
+            <small style="color:#64748b;">${data.category?.name}</small>
+            <h1>${data.name}</h1>
+            <p style="margin:1rem 0;">${data.description}</p>
+            <p style="font-size:2rem;color:#2563eb;font-weight:700;">AED ${data.price}</p>
+            <p>In stock: ${data.stock}</p>
+            <button class="btn" onclick="addToCart(${data.id}, '${data.name}', ${data.price})">Add to Cart</button>
+          </div>
+        </div>`;
+    })();
+  </script>
+</body>
+</html>
