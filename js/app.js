@@ -104,6 +104,26 @@ function updateCartCount() {
   if (el) el.textContent = count;
 }
 
+// إجبار المنتجات على الاصطفاف بجانب بعضها
+function forceGridLayout() {
+  const productList = document.getElementById('product-list');
+  const featured = document.getElementById('featured-products');
+  
+  if (productList) {
+    productList.style.display = 'grid';
+    productList.style.gridTemplateColumns = 'repeat(auto-fill, minmax(250px, 1fr))';
+    productList.style.gap = '2rem';
+    productList.style.width = '100%';
+  }
+  
+  if (featured) {
+    featured.style.display = 'grid';
+    featured.style.gridTemplateColumns = 'repeat(auto-fill, minmax(250px, 1fr))';
+    featured.style.gap = '2rem';
+    featured.style.width = '100%';
+  }
+}
+
 // ==========================================
 // 5. التشغيل عند فتح الصفحة
 // ==========================================
@@ -111,4 +131,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadFeaturedProducts();
   loadAllProducts();
   updateCartCount();
+  forceGridLayout(); // <--- أضف هذا السطر
 });
+
