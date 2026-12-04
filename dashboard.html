@@ -2,8 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Analytics - ShopNow</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics Dashboard - ShopNow</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+    .table-container {
+      background: white;
+      padding: 1.5rem;
+      border-radius: var(--border-radius);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+      margin-bottom: 2rem;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    .data-table th, .data-table td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    .data-table th {
+      background-color: #fcfcfc;
+      color: var(--text-light);
+      font-weight: 600;
+    }
+    .low-stock { color: #d32f2f; font-weight: bold; }
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -11,13 +43,15 @@
     <nav class="main-nav">
       <a href="index.html">Home</a>
       <a href="products.html">Products</a>
-      <a href="dashboard.html">Dashboard</a>
+      <a href="dashboard.html" style="color: var(--primary-pink-dark); font-weight: bold;">Dashboard</a>
       <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
     </nav>
   </header>
 
-  <main class="container">
-    <h2 style="margin: 2rem 0;">Store Analytics Dashboard</h2>
+  <main class="container" style="padding: 3rem 0;">
+    <h2 style="margin-bottom: 2rem;">Store Analytics Dashboard</h2>
+
+    <!-- الإحصائيات العامة -->
     <div class="dashboard-grid">
       <div class="stat-card">
         <h3>Total Products</h3>
@@ -32,26 +66,123 @@
         <div class="value" id="total-sales">AED 0</div>
       </div>
     </div>
+
+    <!-- المنتجات الأكثر مبيعاً -->
+    <div class="table-container">
+      <h3>Most Popular Products</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>Items Sold</th>
+          </tr>
+        </thead>
+        <tbody id="popular-products-table">
+          <tr><td colspan="2">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- المنتجات منخفضة المخزون -->
+    <div class="table-container">
+      <h3>Products with Low Stock (Less than 10)</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Product Name</th>
+            <th>Remaining Stock</th>
+          </tr>
+        </thead>
+        <tbody id="low-stock-table">
+          <tr><td colspan="2">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
   </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2025 ShopNow. All rights reserved.</p>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/app.js"></script>
   <script>
-    async function loadDashboard() {
-      // Get Products Count
-      const { count: pCount } = await supabaseClient.from('product').select('*', { count: 'exact', head: true });
-      document.getElementById('total-products').textContent = pCount || 0;
+    async function loadDashboardData() {
+      // 1. Total Products
+      const { count: productCount } = await supabaseClient
+        .from('product')
+        .select('*', { count: 'exact', head: true });
+      document.getElementById('total-products').textContent = productCount || 0;
 
-      // Get Orders Count
-      const { count: oCount } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true });
-      document.getElementById('total-orders').textContent = oCount || 0;
+      // 2. Total Orders
+      const { count: orderCount } = await supabaseClient
+        .from('orders')
+        .select('*', { count: 'exact', head: true });
+      document.getElementById('total-orders').textContent = orderCount || 0;
 
-      // Get Total Sales
-      const { data: orders } = await supabaseClient.from('orders').select('total_amount');
-      const totalSales = orders?.reduce((sum, o) => sum + Number(o.total_amount), 0) || 0;
+      // 3. Total Sales (Sum of total_amount)
+      const { data: orders } = await supabaseClient
+        .from('orders')
+        .select('total_amount');
+      
+      let totalSales = 0;
+      if (orders) {
+        totalSales = orders.reduce((sum, order) => sum + Number(order.total_amount), 0);
+      }
       document.getElementById('total-sales').textContent = `AED ${totalSales.toFixed(2)}`;
+
+      // 4. Most Popular Products
+      // نطلب بيانات order_items مع اسم المنتج المرتبط به
+      const { data: orderItems } = await supabaseClient
+        .from('order_items')
+        .select('quantity, product(name)');
+
+      if (orderItems && orderItems.length > 0) {
+        // تجميع الكميات لكل منتج
+        const productSales = {};
+        orderItems.forEach(item => {
+          const name = item.product?.name || 'Unknown Product';
+          productSales[name] = (productSales[name] || 0) + item.quantity;
+        });
+
+        // تحويلها لمصفوفة وترتيبها من الأعلى للأقل
+        const sortedProducts = Object.entries(productSales)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5); // نأخذ أفضل 5 منتجات فقط
+
+        const popularTable = document.getElementById('popular-products-table');
+        popularTable.innerHTML = sortedProducts.map(([name, qty]) => `
+          <tr>
+            <td>${name}</td>
+            <td><strong>${qty}</strong></td>
+          </tr>
+        `).join('');
+      } else {
+        document.getElementById('popular-products-table').innerHTML = '<tr><td colspan="2">No sales yet.</td></tr>';
+      }
+
+      // 5. Products with Low Stock
+      const { data: lowStock } = await supabaseClient
+        .from('product')
+        .select('name, stock')
+        .lt('stock', 10); // يجلب المنتجات التي مخزونها أقل من 10
+
+      const lowStockTable = document.getElementById('low-stock-table');
+      if (lowStock && lowStock.length > 0) {
+        lowStockTable.innerHTML = lowStock.map(p => `
+          <tr>
+            <td>${p.name}</td>
+            <td class="low-stock">${p.stock} left</td>
+          </tr>
+        `).join('');
+      } else {
+        lowStockTable.innerHTML = '<tr><td colspan="2">All products have good stock levels.</td></tr>';
+      }
     }
-    document.addEventListener('DOMContentLoaded', loadDashboard);
+
+    // تشغيل الدالة عند تحميل الصفحة
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
   </script>
 </body>
 </html>
